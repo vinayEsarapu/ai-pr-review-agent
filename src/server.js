@@ -1,20 +1,114 @@
 
 const express = require("express");
 require("dotenv").config();
+const { reviewPullRequest } = require("./services/aiService");
+const { getPullRequest ,  getPullRequestFiles,} = require("./services/githubService");
 
 const app = express();
 
-app.use(express.json());
-
-app.get("/", (req, res) => {
-    res.status(200).json({
-        success: true,
-        message: "AI PR Review Agent API is running!"
-    });
-});
-
 const PORT = process.env.PORT || 5000;
 
+// Middleware
+app.use(express.json());
+
+// Home route
+app.get("/", (req, res) => {
+  res.send("AI PR Review Agent Server is running!");
+});
+
+// GitHub Pull Request route
+app.get("/api/github/pull-request/:pullNumber", async (req, res) => {
+  try {
+    const { pullNumber } = req.params;
+
+    const owner = process.env.GITHUB_OWNER;
+    const repo = process.env.GITHUB_REPO;
+
+    const pullRequest = await getPullRequest(
+      owner,
+      repo,
+      Number(pullNumber)
+    );
+
+    res.status(200).json({
+      success: true,
+      data: {
+        title: pullRequest.title,
+        number: pullRequest.number,
+        state: pullRequest.state,
+        author: pullRequest.user.login,
+        description: pullRequest.body,
+        html_url: pullRequest.html_url,
+      },
+    });
+  } catch (error) {
+    console.error("Error fetching Pull Request:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch Pull Request details",
+    });
+  }
+});
+
+
+// Fetch files modified in a Pull Request
+app.get("/api/github/pull-request/:number/files", async (req, res) => {
+  try {
+    const pullNumber = Number(req.params.number);
+
+    const files = await getPullRequestFiles(
+      process.env.GITHUB_OWNER,
+      process.env.GITHUB_REPO,
+      pullNumber
+    );
+
+    res.status(200).json({
+      success: true,
+      count: files.length,
+      files: files,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch Pull Request files",
+      error: error.message,
+    });
+  }
+});
+
+
+app.get("/api/github/pull-request/:number/review", async (req, res) => {
+  try {
+    const pullNumber = Number(req.params.number);
+
+    // Fetch changed files from GitHub
+    const files = await getPullRequestFiles(
+      process.env.GITHUB_OWNER,
+      process.env.GITHUB_REPO,
+      pullNumber
+    );
+
+    // Send code changes to Gemini for review
+    const review = await reviewPullRequest(files);
+
+    res.json({
+      success: true,
+      pullRequest: pullNumber,
+      review,
+    });
+  } catch (error) {
+    console.error("AI Review Error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+});
+
+
+// Start server
 app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+  console.log(`Server running at http://localhost:${PORT}`);
 });

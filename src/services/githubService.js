@@ -1,0 +1,43 @@
+
+const { Octokit } = require("@octokit/rest");
+
+const octokit = new Octokit({
+  auth: process.env.GITHUB_TOKEN,
+});
+
+// Fetch Pull Request details
+async function getPullRequest(owner, repo, pullNumber) {
+  try {
+    const response = await octokit.rest.pulls.get({
+      owner,
+      repo,
+      pull_number: pullNumber,
+    });
+
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching Pull Request:", error.message);
+    throw error;
+  }
+}
+
+// Fetch files modified in a Pull Request
+async function getPullRequestFiles(owner, repo, pullNumber) {
+  try {
+    const response = await octokit.rest.pulls.listFiles({
+      owner,
+      repo,
+      pull_number: pullNumber,
+    });
+
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching Pull Request files:", error.message);
+    throw error;
+  }
+}
+
+module.exports = {
+  getPullRequest,
+  getPullRequestFiles,
+};
