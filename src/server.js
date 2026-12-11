@@ -1,8 +1,15 @@
-
+const AIReview = require("./models/AIReview");
 const express = require("express");
 require("dotenv").config();
+
+const connectDB = require("./config/db");
+
 const { reviewPullRequest } = require("./services/aiService");
-const { getPullRequest ,  getPullRequestFiles,} = require("./services/githubService");
+
+const {
+  getPullRequest,
+  getPullRequestFiles,
+} = require("./services/githubService");
 
 const app = express();
 
@@ -51,7 +58,6 @@ app.get("/api/github/pull-request/:pullNumber", async (req, res) => {
   }
 });
 
-
 // Fetch files modified in a Pull Request
 app.get("/api/github/pull-request/:number/files", async (req, res) => {
   try {
@@ -77,6 +83,7 @@ app.get("/api/github/pull-request/:number/files", async (req, res) => {
   }
 });
 
+// AI Pull Request Review route
 
 app.get("/api/github/pull-request/:number/review", async (req, res) => {
   try {
@@ -92,11 +99,23 @@ app.get("/api/github/pull-request/:number/review", async (req, res) => {
     // Send code changes to Gemini for review
     const review = await reviewPullRequest(files);
 
-    res.json({
+    // Save AI review results in MongoDB
+    const savedReview = await AIReview.create({
+      repository: `${process.env.GITHUB_OWNER}/${process.env.GITHUB_REPO}`,
+      pullRequestNumber: pullNumber,
+      summary: review.summary,
+      issues: review.issues,
+    });
+
+    // Return review results
+    res.status(200).json({
       success: true,
+      message: "AI review completed and saved successfully",
       pullRequest: pullNumber,
+      reviewId: savedReview._id,
       review,
     });
+
   } catch (error) {
     console.error("AI Review Error:", error.message);
 
@@ -108,7 +127,18 @@ app.get("/api/github/pull-request/:number/review", async (req, res) => {
 });
 
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
-});
+// Start server after successful database connection
+const startServer = async () => {
+  try {
+    await connectDB();
+
+    app.listen(PORT, () => {
+      console.log(`Server running at http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error("Server startup failed:", error.message);
+    process.exit(1);
+  }
+};
+
+startServer();
