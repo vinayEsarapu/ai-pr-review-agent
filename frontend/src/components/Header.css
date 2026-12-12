@@ -1,0 +1,63 @@
+
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 35px;
+}
+
+.header-breadcrumb {
+  color: #829188;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  margin: 0 0 10px;
+}
+
+.header-content h1 {
+  color: #F1F5F2;
+  font-size: 28px;
+  margin: 0;
+  font-weight: 650;
+}
+
+.header-subtitle {
+  color: #94A59A;
+  font-size: 13px;
+  margin: 9px 0 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.header-date {
+  color: #A7B4AA;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.new-review-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #34D399;
+  color: #111713;
+  border: none;
+  padding: 11px 17px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.new-review-btn:hover {
+  background: #6EE7B7;
+}
+
+.new-review-btn span {
+  font-size: 18px;
+  line-height: 12px;
+}

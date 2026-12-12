@@ -1,0 +1,37 @@
+
+.stat-card {
+  background: #19231D;
+  border: 1px solid #2B3A30;
+  border-radius: 10px;
+  padding: 22px;
+  min-width: 0;
+  transition: border-color 0.2s ease;
+}
+
+.stat-card:hover {
+  border-color: #526B58;
+}
+
+.stat-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 17px;
+}
+
+.stat-icon {
+  font-size: 22px;
+}
+
+.stat-card h2 {
+  color: #F1F5F2;
+  font-size: 29px;
+  font-weight: 650;
+  margin: 0;
+}
+
+.stat-card p {
+  color: #94A59A;
+  font-size: 12px;
+  margin: 7px 0 0;
+}
