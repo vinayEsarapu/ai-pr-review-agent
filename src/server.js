@@ -141,4 +141,58 @@ const startServer = async () => {
   }
 };
 
+
+// Get all saved AI reviews
+app.get("/api/reviews", async (req, res) => {
+  try {
+    const reviews = await AIReview.find().sort({
+      createdAt: -1,
+    });
+
+    res.status(200).json({
+      success: true,
+      count: reviews.length,
+      reviews,
+    });
+
+  } catch (error) {
+    console.error("Fetch Reviews Error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch review history",
+    });
+  }
+});
+
+
+ // Get a specific AI review by MongoDB ID
+app.get("/api/reviews/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const review = await AIReview.findById(id);
+
+    if (!review) {
+      return res.status(404).json({
+        success: false,
+        message: "Review not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      review,
+    });
+
+  } catch (error) {
+    console.error("Fetch Review Error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch review",
+    });
+  }
+});
+
 startServer();
