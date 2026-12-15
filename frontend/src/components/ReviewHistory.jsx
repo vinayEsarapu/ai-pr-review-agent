@@ -1,96 +1,88 @@
 
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { getReviews } from '../services/api';
 import './ReviewHistory.css';
 
-const reviews = [
-  {
-    id: 1,
-    repository: 'ai-pr-review-agent',
-    pullRequest: '#12 - Add authentication middleware',
-    date: 'Dec 12, 2026',
-    issues: 3,
-    status: 'Completed',
-  },
-  {
-    id: 2,
-    repository: 'collab-project-management',
-    pullRequest: '#8 - Update task management',
-    date: 'Dec 11, 2026',
-    issues: 5,
-    status: 'Completed',
-  },
-  {
-    id: 3,
-    repository: 'ai-pr-review-agent',
-    pullRequest: '#11 - Improve API validation',
-    date: 'Dec 10, 2026',
-    issues: 2,
-    status: 'Completed',
-  },
-  {
-    id: 4,
-    repository: 'ai-pr-review-agent',
-    pullRequest: '#10 - Fix database connection',
-    date: 'Dec 09, 2026',
-    issues: 0,
-    status: 'Failed',
-  },
-];
-
 function ReviewHistory() {
+  const navigate = useNavigate();
+
+  const [reviews, setReviews] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    async function fetchReviews() {
+      try {
+        const data = await getReviews();
+        setReviews(data.reviews || []);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchReviews();
+  }, []);
+
   return (
     <section className="review-history">
-
       <div className="history-header">
         <div>
           <h3>Recent Review History</h3>
           <p>Previously analyzed pull requests</p>
         </div>
 
-        <button className="history-view-btn">
+        <button
+          className="history-view-btn"
+          onClick={() => navigate('/review-history')}
+        >
           View All →
         </button>
       </div>
 
-      <div className="history-table-wrapper">
-        <table className="history-table">
+      {loading && <p>Loading reviews...</p>}
 
-          <thead>
-            <tr>
-              <th>Repository</th>
-              <th>Pull Request</th>
-              <th>Date</th>
-              <th>Issues</th>
-              <th>Status</th>
-            </tr>
-          </thead>
+      {error && <p>{error}</p>}
 
-          <tbody>
-            {reviews.map((review) => (
-              <tr key={review.id}>
-                <td>{review.repository}</td>
+      {!loading && !error && reviews.length === 0 && (
+        <p>No reviews found.</p>
+      )}
 
-                <td>{review.pullRequest}</td>
-
-                <td>{review.date}</td>
-
-                <td>{review.issues}</td>
-
-                <td>
-                  <span
-                    className={`history-status ${
-                      review.status.toLowerCase()
-                    }`}
-                  >
-                    {review.status}
-                  </span>
-                </td>
+      {!loading && !error && reviews.length > 0 && (
+        <div className="history-table-wrapper">
+          <table className="history-table">
+            <thead>
+              <tr>
+                <th>Repository</th>
+                <th>Pull Request</th>
+                <th>Date</th>
+                <th>Issues</th>
+                <th>Status</th>
               </tr>
-            ))}
-          </tbody>
+            </thead>
 
-        </table>
-      </div>
-
+            <tbody>
+              {reviews.slice(0, 4).map((review) => (
+                <tr key={review._id}>
+                  <td>{review.repository}</td>
+                  <td>#{review.pullRequestNumber}</td>
+                  <td>
+                    {new Date(review.createdAt).toLocaleDateString()}
+                  </td>
+                  <td>{review.issues?.length || 0}</td>
+                  <td>
+                    <span className="history-status completed">
+                      Completed
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

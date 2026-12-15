@@ -1,4 +1,5 @@
 
+import { NavLink } from 'react-router-dom';
 import './Sidebar.css';
 
 function Sidebar() {
@@ -18,20 +19,20 @@ function Sidebar() {
         <p className="sidebar-label">WORKSPACE</p>
 
         <nav className="sidebar-nav">
-          <a href="#overview" className="nav-item active">
+          <NavLink to="/" end className="nav-item">
             <span>◫</span>
             Overview
-          </a>
+          </NavLink>
 
-          <a href="#pull-requests" className="nav-item">
+          <NavLink to="/pull-requests" className="nav-item">
             <span>⑂</span>
             Pull Requests
-          </a>
+          </NavLink>
 
-          <a href="#review-history" className="nav-item">
+          <NavLink to="/review-history" className="nav-item">
             <span>◷</span>
             Review History
-          </a>
+          </NavLink>
         </nav>
       </div>
 
@@ -47,10 +48,10 @@ function Sidebar() {
           </div>
         </div>
 
-        <a href="#settings" className="nav-item settings-link">
+        <NavLink to="/settings" className="nav-item settings-link">
           <span>⚙</span>
           Settings
-        </a>
+        </NavLink>
       </div>
 
     </aside>

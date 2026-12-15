@@ -1,5 +1,4 @@
 
-import Sidebar from '../components/Sidebar';
 import Header from '../components/Header';
 import StatCard from '../components/StatCard';
 import PullRequestCard from '../components/PullRequestCard';
@@ -9,57 +8,44 @@ import './Dashboard.css';
 
 function Dashboard() {
   return (
-    <div className="dashboard-layout">
+    <>
+      <Header />
 
-      <Sidebar />
+      <section className="stats-grid">
+        <StatCard
+          title="Total Reviews"
+          value="24"
+          icon="↗"
+          color="#34D399"
+        />
 
-      <main className="dashboard-main">
+        <StatCard
+          title="Successful Reviews"
+          value="20"
+          icon="✓"
+          color="#34D399"
+        />
 
-        <Header />
+        <StatCard
+          title="Issues Identified"
+          value="38"
+          icon="⚠"
+          color="#FBBF24"
+        />
 
-        <section className="stats-grid">
+        <StatCard
+          title="Failed Reviews"
+          value="4"
+          icon="✕"
+          color="#F87171"
+        />
+      </section>
 
-          <StatCard
-            title="Total Reviews"
-            value="24"
-            icon="↗"
-            color="#34D399"
-          />
-
-          <StatCard
-            title="Successful Reviews"
-            value="20"
-            icon="✓"
-            color="#34D399"
-          />
-
-          <StatCard
-            title="Issues Identified"
-            value="38"
-            icon="⚠"
-            color="#FBBF24"
-          />
-
-          <StatCard
-            title="Failed Reviews"
-            value="4"
-            icon="✕"
-            color="#F87171"
-          />
-
-        </section>
-
-        <div className="dashboard-content">
-
-          <PullRequestCard />
-
-          <ReviewHistory />
-
-        </div>
-
-      </main>
-
-    </div>
+      <div className="dashboard-content">
+        <PullRequestCard />
+        <ReviewHistory />
+      </div>
+    </>
   );
 }
 

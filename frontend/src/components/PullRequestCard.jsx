@@ -1,7 +1,10 @@
 
+import { useNavigate } from 'react-router-dom';
 import './PullRequestCard.css';
 
 function PullRequestCard() {
+  const navigate = useNavigate();
+
   return (
     <section className="pr-card">
 
@@ -11,9 +14,7 @@ function PullRequestCard() {
           <p>Most recently reviewed pull request</p>
         </div>
 
-        <span className="pr-status">
-          Completed
-        </span>
+        <span className="pr-status">Completed</span>
       </div>
 
       <div className="pr-repository">
@@ -22,24 +23,22 @@ function PullRequestCard() {
       </div>
 
       <div className="pr-details">
-        <h4>
-          #12 - Add user authentication middleware
-        </h4>
-
+        <h4>#12 - Add user authentication middleware</h4>
         <p>Author: vinayEsarapu</p>
       </div>
 
       <div className="pr-footer">
-
         <div className="pr-issues">
           <span>Issues Found</span>
           <strong>3</strong>
         </div>
 
-        <button className="pr-view-btn">
+        <button
+          className="pr-view-btn"
+          onClick={() => navigate('/review-results')}
+        >
           View Details →
         </button>
-
       </div>
 
     </section>

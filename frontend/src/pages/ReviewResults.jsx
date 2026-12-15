@@ -1,8 +1,9 @@
 
-import Sidebar from '../components/Sidebar';
-import Header from '../components/Header';
-import './Dashboard.css';
+//import Sidebar from '../components/Sidebar';
+//import Header from '../components/Header';
+//import './Dashboard.css';
 import './ReviewResults.css';
+import { useNavigate } from 'react-router-dom';
 
 const mockReview = {
   pullRequest: '#42',
@@ -61,14 +62,22 @@ const severityCounts = mockReview.issues.reduce((counts, issue) => {
   return counts;
 }, {});
 function ReviewResults() {
-  return (
-    <div className="dashboard-layout">
-      <Sidebar />
+    const navigate = useNavigate();
 
-      <main className="dashboard-main">
-        <Header />
+  return (
+    //<div className="dashboard-layout">
+      //<Sidebar />
+
+      //<main className="dashboard-main">
+        //<Header />
 
         <section className="review-results-page">
+          <button
+  className="review-results-back-btn"
+  onClick={() => navigate('/')}
+>
+  ← Back to Dashboard
+</button>
           <h1>AI Code Review Results</h1>
 
           <p>{mockReview.title}</p>
@@ -134,8 +143,8 @@ function ReviewResults() {
             ))}
           </div>
         </section>
-      </main>
-    </div>
+    //  </main>
+    //</div>
   );
 }
 
