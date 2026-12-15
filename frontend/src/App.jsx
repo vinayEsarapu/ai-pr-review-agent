@@ -1,8 +1,16 @@
 
-import Dashboard from './pages/Dashboard';
+// import Dashboard from './pages/Dashboard';
+
+// function App() {
+//   return <Dashboard />;
+// }
+
+// export default App;
+
+import ReviewResults from './pages/ReviewResults';
 
 function App() {
-  return <Dashboard />;
+  return <ReviewResults />;
 }
 
 export default App;

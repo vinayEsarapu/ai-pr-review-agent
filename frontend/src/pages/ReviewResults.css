@@ -1,0 +1,169 @@
+
+.review-results-page {
+  padding: 30px;
+  color: #E5E7EB;
+}
+
+.review-results-page > h1 {
+  font-size: 26px;
+  margin-bottom: 8px;
+}
+
+.review-results-page > p {
+  color: #9CA3AF;
+  margin-bottom: 28px;
+}
+
+.review-overview {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.review-overview > div,
+.review-summary,
+.issue-card {
+  background: #1F2937;
+  border: 1px solid #374151;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.review-overview span {
+  color: #9CA3AF;
+  font-size: 13px;
+}
+
+.review-overview h3 {
+  margin-top: 10px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.review-summary {
+  margin-bottom: 28px;
+}
+
+.review-summary h2,
+.issues-section > h2 {
+  font-size: 19px;
+  margin-bottom: 14px;
+}
+
+.review-summary p,
+.issue-card > p {
+  color: #D1D5DB;
+  line-height: 1.6;
+}
+
+.issues-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.issue-card h3 {
+  font-size: 17px;
+  margin: 14px 0 8px;
+}
+
+.issue-file {
+  color: #60A5FA !important;
+  font-size: 13px;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+
+.severity-badge {
+  display: inline-block;
+  padding: 5px 11px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.severity-badge.critical {
+  background: #7F1D1D;
+  color: #FCA5A5;
+}
+
+.severity-badge.high {
+  background: #7C2D12;
+  color: #FDBA74;
+}
+
+.severity-badge.medium {
+  background: #78350F;
+  color: #FDE68A;
+}
+
+.severity-badge.low {
+  background: #14532D;
+  color: #86EFAC;
+}
+
+.suggestion {
+  margin-top: 18px;
+  padding: 14px;
+  background: #111827;
+  border-left: 3px solid #34D399;
+  border-radius: 5px;
+}
+
+.suggestion strong {
+  color: #34D399;
+  font-size: 14px;
+}
+
+.suggestion p {
+  color: #D1D5DB;
+  margin-top: 8px;
+  line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .review-overview {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .review-results-page {
+    padding: 18px;
+  }
+
+  .review-overview {
+    grid-template-columns: 1fr;
+  }
+}
+
+.severity-overview {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.severity-stat {
+  background: #1F2937;
+  border: 1px solid #374151;
+  border-radius: 10px;
+  padding: 18px;
+}
+
+.severity-stat h3 {
+  font-size: 25px;
+  margin-bottom: 6px;
+}
+
+.severity-stat p {
+  color: #9CA3AF;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .severity-overview {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
