@@ -73,6 +73,7 @@ function ReviewResults() {
 
         <section className="review-results-page">
           <button
+          type="button"
   className="review-results-back-btn"
   onClick={() => navigate('/')}
 >

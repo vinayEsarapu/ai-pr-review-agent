@@ -1,10 +1,16 @@
 
+import { useNavigate } from 'react-router-dom';
 import './Header.css';
 
 function Header() {
+  const navigate = useNavigate();
+
+  function handleNewReview() {
+    navigate('/new-review');
+  }
+
   return (
     <header className="dashboard-header">
-
       <div className="header-content">
         <p className="header-breadcrumb">WORKSPACE / OVERVIEW</p>
 
@@ -18,12 +24,14 @@ function Header() {
       <div className="header-actions">
         <span className="header-date">DECEMBER 2026</span>
 
-        <button className="new-review-btn">
+        <button
+          className="new-review-btn"
+          onClick={handleNewReview}
+        >
           <span>+</span>
           New Review
         </button>
       </div>
-
     </header>
   );
 }

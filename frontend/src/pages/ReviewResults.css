@@ -205,15 +205,17 @@
   }
 }
 .review-results-back-btn {
-  background: transparent;
-  border: none;
-  color: #34D399;
+ background: transparent;
+  border: 1px solid #35473A;
+  color: #D1DDD4;
+  padding: 9px 14px;
+  border-radius: 7px;
+  font-size: 13px;
   cursor: pointer;
-  font-size: 14px;
-  padding: 0;
-  margin-bottom: 20px;
+  margin-bottom: 22px;
 }
 
 .review-results-back-btn:hover {
-  color: #6EE7B7;
+  background: #243229;
+  border-color: #34D399;
 }

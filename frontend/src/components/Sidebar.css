@@ -125,3 +125,69 @@
 .settings-link {
   margin-top: 5px;
 }
+
+/* Sidebar collapse and expand */
+
+.sidebar {
+  position: relative;
+  width: 250px;
+  min-width: 250px;
+  transition: width 0.25s ease, min-width 0.25s ease;
+}
+
+.sidebar.collapsed {
+  width: 76px;
+  min-width: 76px;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.sidebar-toggle {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #35473A;
+  border-radius: 6px;
+  background: #243229;
+  color: #34D399;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sidebar-toggle:hover {
+  background: #263B2F;
+}
+
+.sidebar.collapsed .sidebar-toggle {
+  position: static;
+  margin: 0 auto 30px;
+}
+
+.sidebar.collapsed .sidebar-brand {
+  justify-content: center;
+  padding: 0;
+  margin-bottom: 45px;
+}
+
+.sidebar.collapsed .nav-item {
+  justify-content: center;
+  padding: 12px 8px;
+}
+
+.sidebar.collapsed .nav-item span {
+  margin: 0;
+}
+
+.sidebar.collapsed .nav-item.active {
+  border-left: none;
+  border-radius: 8px;
+}
+
+.sidebar.collapsed .sidebar-bottom {
+  margin-top: auto;
+}

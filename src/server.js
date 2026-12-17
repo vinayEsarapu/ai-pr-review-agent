@@ -9,6 +9,7 @@ const { reviewPullRequest } = require("./services/aiService");
 const {
   getPullRequest,
   getPullRequestFiles,
+   getOpenPullRequests
 } = require("./services/githubService");
 
 const app = express();
@@ -89,33 +90,71 @@ app.get("/api/github/pull-request/:number/files", async (req, res) => {
 
 // AI Pull Request Review route
 
-app.get("/api/github/pull-request/:number/review", async (req, res) => {
-  try {
-    const pullNumber = Number(req.params.number);
 
-    // Fetch changed files from GitHub
-    const files = await getPullRequestFiles(
-      process.env.GITHUB_OWNER,
-      process.env.GITHUB_REPO,
-      pullNumber
+app.post("/api/github/pull-request/review", async (req, res) => {
+  try {
+    const { owner, repo, pullNumber } = req.body;
+
+    // Validate inputs
+    if (!owner || !repo || !pullNumber) {
+      return res.status(400).json({
+        success: false,
+        message: "Owner, repository name and PR number are required",
+      });
+    }
+
+    const number = Number(pullNumber);
+
+    if (!Number.isInteger(number) || number <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid Pull Request number",
+      });
+    }
+
+    // Fetch Pull Request details
+    const pullRequest = await getPullRequest(
+      owner,
+      repo,
+      number
     );
 
-    // Send code changes to Gemini for review
+    // Fetch changed files
+    const files = await getPullRequestFiles(
+      owner,
+      repo,
+      number
+    );
+
+    if (!files.length) {
+      return res.status(400).json({
+        success: false,
+        message: "No changed files found in this Pull Request",
+      });
+    }
+
+    // Generate AI review
     const review = await reviewPullRequest(files);
 
-    // Save AI review results in MongoDB
+    // Save review in MongoDB
     const savedReview = await AIReview.create({
-      repository: `${process.env.GITHUB_OWNER}/${process.env.GITHUB_REPO}`,
-      pullRequestNumber: pullNumber,
+      repository: `${owner}/${repo}`,
+      pullRequestNumber: number,
       summary: review.summary,
       issues: review.issues,
     });
 
-    // Return review results
+    // Return results
     res.status(200).json({
       success: true,
-      message: "AI review completed and saved successfully",
-      pullRequest: pullNumber,
+      message: "AI review completed successfully",
+      pullRequest: {
+        number: pullRequest.number,
+        title: pullRequest.title,
+        author: pullRequest.user.login,
+        state: pullRequest.state,
+        html_url: pullRequest.html_url,
+      },
       reviewId: savedReview._id,
       review,
     });
@@ -125,11 +164,34 @@ app.get("/api/github/pull-request/:number/review", async (req, res) => {
 
     res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to complete AI review. Check repository access and Pull Request details.",
     });
   }
 });
 
+
+// Fetch all open Pull Requests
+app.get("/api/github/pull-requests", async (req, res) => {
+  try {
+    const owner = process.env.GITHUB_OWNER;
+    const repo = process.env.GITHUB_REPO;
+
+    const pullRequests = await getOpenPullRequests(owner, repo);
+
+    res.status(200).json({
+      success: true,
+      count: pullRequests.length,
+      pullRequests,
+    });
+  } catch (error) {
+    console.error("Error fetching open Pull Requests:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch Pull Requests from GitHub",
+    });
+  }
+});
 
 // Start server after successful database connection
 const startServer = async () => {
@@ -147,15 +209,27 @@ const startServer = async () => {
 
 
 // Get all saved AI reviews
+
+// Get saved AI reviews with pagination
 app.get("/api/reviews", async (req, res) => {
   try {
-    const reviews = await AIReview.find().sort({
-      createdAt: -1,
-    });
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = 10;
+    const skip = (page - 1) * limit;
+
+    const totalReviews = await AIReview.countDocuments();
+
+    const reviews = await AIReview.find()
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit);
 
     res.status(200).json({
       success: true,
       count: reviews.length,
+      totalReviews,
+      currentPage: page,
+      totalPages: Math.ceil(totalReviews / limit),
       reviews,
     });
 
@@ -195,6 +269,33 @@ app.get("/api/reviews/:id", async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to fetch review",
+    });
+  }
+});
+
+ // Delete a saved AI review
+app.delete("/api/reviews/:id", async (req, res) => {
+  try {
+    const review = await AIReview.findByIdAndDelete(req.params.id);
+
+    if (!review) {
+      return res.status(404).json({
+        success: false,
+        message: "Review not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Review deleted successfully",
+    });
+
+  } catch (error) {
+    console.error("Delete Review Error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to delete review",
     });
   }
 });

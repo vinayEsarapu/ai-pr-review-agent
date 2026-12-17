@@ -37,7 +37,27 @@ async function getPullRequestFiles(owner, repo, pullNumber) {
   }
 }
 
+// Fetch all open Pull Requests
+async function getOpenPullRequests(owner, repo) {
+  try {
+    const response = await octokit.rest.pulls.list({
+      owner,
+      repo,
+      state: "open",
+      sort: "created",
+      direction: "desc",
+      per_page: 100,
+    });
+
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching open Pull Requests:", error.message);
+    throw error;
+  }
+}
+
 module.exports = {
   getPullRequest,
   getPullRequestFiles,
+  getOpenPullRequests,
 };

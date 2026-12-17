@@ -47,6 +47,7 @@ function ReviewDetails() {
       <div className="review-details-header">
         <div>
           <button
+          type="button"
             className="review-back-btn"
             onClick={() => navigate('/review-history')}
           >

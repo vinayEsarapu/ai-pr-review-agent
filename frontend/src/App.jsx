@@ -1,14 +1,27 @@
 
+import { useState } from 'react';
 import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
 import ReviewHistoryPage from './pages/ReviewHistoryPage';
 import Sidebar from './components/Sidebar';
 import Dashboard from './pages/Dashboard';
 import ReviewResults from './pages/ReviewResults';
 import ReviewDetails from './pages/ReviewDetails';
+import NewReview from './pages/NewReview';
+import PullRequests from './pages/PullRequests';
+import Settings from './pages/Settings';
 function Layout() {
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+
+  function toggleSidebar() {
+    setIsSidebarCollapsed((prev) => !prev);
+  }
+
   return (
-    <div className="dashboard-layout">
-      <Sidebar />
+    <div className={`dashboard-layout ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      <Sidebar
+        isCollapsed={isSidebarCollapsed}
+        toggleSidebar={toggleSidebar}
+      />
 
       <main className="dashboard-main">
         <Outlet />
@@ -22,13 +35,13 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<Layout />}>
-        <Route path="/review-details/:id" element={<ReviewDetails />} />
           <Route path="/" element={<Dashboard />} />
-          <Route path="/new-review" element={<h1>New Review Request</h1>} />
-          <Route path="/pull-requests" element={<h1>Pull Requests</h1>} />
-          <Route path="/review-history" element={<ReviewHistoryPage />}/>
+          <Route path="/new-review" element={<NewReview />} />
+          <Route path="/pull-requests" element={<PullRequests />} />
+          <Route path="/review-history" element={<ReviewHistoryPage />} />
           <Route path="/review-results" element={<ReviewResults />} />
-          <Route path="/settings" element={<h1>Settings</h1>} />
+          <Route path="/review-details/:id" element={<ReviewDetails />} />
+          <Route path="/settings" element={<Settings />} />
         </Route>
       </Routes>
     </BrowserRouter>
