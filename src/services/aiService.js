@@ -118,10 +118,40 @@ ${codeChanges}
 
     return JSON.parse(response.text);
 
+  
   } catch (error) {
-    console.error("Gemini API Error:", error.message);
-    throw new Error("AI code review failed");
+    console.error("Gemini API Error:", error);
+
+    const status = error.status || error.code;
+
+    if (status === 503 || status === 429) {
+      const aiError = new Error(
+        status === 503
+          ? "AI service is temporarily unavailable. Please try again shortly."
+          : "AI service is currently receiving too many requests. Please try again later."
+      );
+
+      aiError.status = status;
+      throw aiError;
+    }
+
+    if (status === 401 || status === 403) {
+      const aiError = new Error(
+        "AI service authentication failed. Please check the API configuration."
+      );
+
+      aiError.status = status;
+      throw aiError;
+    }
+
+    const aiError = new Error(
+      "AI code review failed. Please try again."
+    );
+
+    aiError.status = status || 500;
+    throw aiError;
   }
+
 }
 
 async function reviewPullRequest(files) {

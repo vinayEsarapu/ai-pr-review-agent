@@ -1,4 +1,5 @@
 const AIReview = require("./models/AIReview");
+const ReviewAttempt = require("./models/ReviewAttempt");
 const express = require("express");
 require("dotenv").config();
 
@@ -159,14 +160,41 @@ app.post("/api/github/pull-request/review", async (req, res) => {
       review,
     });
 
-  } catch (error) {
+ 
+    } catch (error) {
     console.error("AI Review Error:", error.message);
 
-    res.status(500).json({
+    // Record failed review attempt
+    try {
+      const { owner, repo, pullNumber } = req.body;
+
+      if (owner && repo && Number(pullNumber) > 0) {
+        await ReviewAttempt.create({
+          repository: `${owner}/${repo}`,
+          pullRequestNumber: Number(pullNumber),
+          status: "failed",
+          errorMessage: error.message || "Unknown review error",
+        });
+      }
+    } catch (saveError) {
+      console.error(
+        "Failed to save review attempt:",
+        saveError.message
+      );
+    }
+
+    const statusCode = error.status || 500;
+
+    const message = error.status
+      ? error.message
+      : "Failed to complete AI review. Check repository access and Pull Request details.";
+
+    res.status(statusCode).json({
       success: false,
-      message: "Failed to complete AI review. Check repository access and Pull Request details.",
+      message,
     });
   }
+
 });
 
 
@@ -243,6 +271,51 @@ app.get("/api/reviews", async (req, res) => {
   }
 });
 
+
+ // Get Dashboard statistics
+// Get Dashboard statistics
+app.get("/api/reviews/stats", async (req, res) => {
+  try {
+    const [reviewStats, failedReviews] = await Promise.all([
+      AIReview.aggregate([
+        {
+          $group: {
+            _id: null,
+            totalReviews: { $sum: 1 },
+            totalIssues: {
+              $sum: {
+                $size: { $ifNull: ["$issues", []] }
+              }
+            }
+          }
+        }
+      ]),
+
+      ReviewAttempt.countDocuments({ status: "failed" })
+    ]);
+
+    const stats = reviewStats[0] || {
+      totalReviews: 0,
+      totalIssues: 0
+    };
+
+    res.status(200).json({
+      success: true,
+      totalReviews: stats.totalReviews,
+      successfulReviews: stats.totalReviews,
+      totalIssues: stats.totalIssues,
+      failedReviews
+    });
+
+  } catch (error) {
+    console.error("Dashboard Statistics Error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch Dashboard statistics"
+    });
+  }
+});
 
  // Get a specific AI review by MongoDB ID
 app.get("/api/reviews/:id", async (req, res) => {

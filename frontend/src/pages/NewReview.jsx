@@ -16,6 +16,7 @@ const [repo, setRepo] = useState(searchParams.get('repo') || '');
 const [pullNumber, setPullNumber] = useState(searchParams.get('pullNumber') || '');
   async function handleSubmit(event) {
     event.preventDefault();
+    if (loading) return;
     setError('');
 
     if (!owner.trim() || !repo.trim() || !pullNumber.trim()) {

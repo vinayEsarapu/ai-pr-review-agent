@@ -65,17 +65,7 @@
 /* Mobile responsiveness */
 
 @media (max-width: 768px) {
-  .sidebar {
-    width: 76px;
-    min-width: 76px;
-    padding-left: 10px;
-    padding-right: 10px;
-  }
-
-  .sidebar:not(.collapsed) {
-    width: 220px;
-    min-width: 220px;
-  }
+ 
 
   .dashboard-main {
     padding: 20px 15px;

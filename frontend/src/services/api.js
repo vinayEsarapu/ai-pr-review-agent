@@ -82,3 +82,15 @@ export async function deleteReview(id) {
 
   return data;
 }
+
+export async function getDashboardStats() {
+  const response = await fetch(`${API_BASE_URL}/reviews/stats`);
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to fetch Dashboard statistics');
+  }
+
+  return data;
+}
