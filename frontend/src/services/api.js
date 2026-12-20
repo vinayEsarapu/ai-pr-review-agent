@@ -1,9 +1,9 @@
 
 const API_BASE_URL = 'http://localhost:5000/api';
 
-export async function getReviews(page = 1) {
+export async function getReviews(page = 1, source = 'all') {
   const response = await fetch(
-    `${API_BASE_URL}/reviews?page=${page}`
+    `${API_BASE_URL}/reviews?page=${page}&source=${source}`
   );
 
   if (!response.ok) {

@@ -53,6 +53,11 @@ const aiReviewSchema = new mongoose.Schema(
       type: [issueSchema],
       default: [],
     },
+     source: {
+    type: String,
+    enum: ["manual", "webhook"],
+    default: "manual",
+  },
   },
   {
     timestamps: true,

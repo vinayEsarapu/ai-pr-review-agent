@@ -58,9 +58,15 @@ function ReviewDetails() {
           <p>Detailed analysis of your GitHub pull request</p>
         </div>
 
-        <span className="review-completed-badge">
-          Completed
-        </span>
+       <div className="review-header-badges">
+  <span className="review-completed-badge">
+    Completed
+  </span>
+
+  <span className={`review-source-badge ${review.source || 'manual'}`}>
+    {review.source === 'webhook' ? 'Automatic Review' : 'Manual Review'}
+  </span>
+</div>
       </div>
 
       <div className="review-meta-grid">

@@ -1,6 +1,9 @@
 const AIReview = require("./models/AIReview");
 const ReviewAttempt = require("./models/ReviewAttempt");
+const WebhookEvent = require("./models/WebhookEvent");
 const express = require("express");
+const {rateLimit} = require("express-rate-limit");
+const crypto = require("crypto");
 require("dotenv").config();
 
 const connectDB = require("./config/db");
@@ -10,19 +13,295 @@ const { reviewPullRequest } = require("./services/aiService");
 const {
   getPullRequest,
   getPullRequestFiles,
-   getOpenPullRequests
+  getOpenPullRequests,
+  createPullRequestComment,
 } = require("./services/githubService");
 
 const app = express();
+app.set("trust proxy", 1);
 
 const PORT = process.env.PORT || 5000;
 
+function verifyGitHubWebhook(req) {
+  const secret = process.env.GITHUB_WEBHOOK_SECRET;
+  const signature = req.headers["x-hub-signature-256"];
+
+  if (!secret || !signature || !Buffer.isBuffer(req.body)) {
+    return false;
+  }
+
+  const expectedSignature =
+    "sha256=" +
+    crypto
+      .createHmac("sha256", secret)
+      .update(req.body)
+      .digest("hex");
+
+  const receivedBuffer = Buffer.from(signature);
+  const expectedBuffer = Buffer.from(expectedSignature);
+
+  if (receivedBuffer.length !== expectedBuffer.length) {
+    return false;
+  }
+
+  return crypto.timingSafeEqual(receivedBuffer, expectedBuffer);
+}
+
+// Middleware
 // Middleware
 app.use(require("cors")({
   origin: "http://localhost:5173",
 }));
 
+// GitHub Webhook Endpoint
+// GitHub Webhook Endpoint
+app.post(
+  "/api/github/webhook",
+  express.raw({ type: "application/json" }),
+  async (req, res) => {
+    const isValid = verifyGitHubWebhook(req);
+
+    if (!isValid) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid webhook signature",
+      });
+    }
+
+    const event = req.headers["x-github-event"];
+    const deliveryId = req.headers["x-github-delivery"];
+
+    if (event !== "pull_request") {
+      return res.status(200).json({
+        success: true,
+        message: "Event ignored",
+      });
+    }
+
+    let payload;
+
+    try {
+      payload = JSON.parse(req.body.toString("utf8"));
+    } catch (error) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid webhook payload",
+      });
+    }
+
+    const supportedActions = ["opened", "reopened", "synchronize"];
+
+    if (!supportedActions.includes(payload.action)) {
+      return res.status(200).json({
+        success: true,
+        message: "Pull request action ignored",
+      });
+    }
+
+    const owner = payload.repository?.owner?.login;
+    const repo = payload.repository?.name;
+    const pullNumber = payload.pull_request?.number;
+    if (
+  owner !== process.env.GITHUB_OWNER ||
+  repo !== process.env.GITHUB_REPO
+) {
+  return res.status(403).json({
+    success: false,
+    message: "Webhook repository not allowed",
+  });
+}
+
+    if (!owner || !repo || !pullNumber || !deliveryId) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing required webhook information",
+      });
+    }
+
+    let webhookEvent;
+
+    try {
+      // Register the webhook delivery
+      try {
+        webhookEvent = await WebhookEvent.create({
+          deliveryId,
+          action: payload.action,
+          repository: `${owner}/${repo}`,
+          pullRequestNumber: pullNumber,
+          status: "processing",
+        });
+      } catch (error) {
+        if (error.code !== 11000) {
+          throw error;
+        }
+
+        // Find the existing delivery
+        const existingEvent = await WebhookEvent.findOne({
+          deliveryId,
+        });
+
+        if (!existingEvent) {
+          throw error;
+        }
+
+        // Ignore completed or currently processing deliveries
+        if (existingEvent.status !== "failed") {
+          return res.status(200).json({
+            success: true,
+            message: "Duplicate webhook delivery ignored",
+          });
+        }
+
+        // Claim a failed delivery for retry
+        webhookEvent = await WebhookEvent.findOneAndUpdate(
+          {
+            deliveryId,
+            status: "failed",
+          },
+          {
+            status: "processing",
+          },
+          { new: true }
+        );
+
+        if (!webhookEvent) {
+          return res.status(200).json({
+            success: true,
+            message: "Webhook delivery is already being processed",
+          });
+        }
+      }
+
+      let savedReview;
+
+      // Reuse an existing AI review when retrying
+      if (webhookEvent.reviewId) {
+        savedReview = await AIReview.findById(webhookEvent.reviewId);
+      }
+
+      // Generate a new review only when one does not exist
+      if (!savedReview) {
+        await getPullRequest(owner, repo, pullNumber);
+
+        const files = await getPullRequestFiles(
+          owner,
+          repo,
+          pullNumber
+        );
+
+        if (!files || files.length === 0) {
+          await WebhookEvent.findByIdAndUpdate(webhookEvent._id, {
+            status: "completed",
+          });
+
+          return res.status(200).json({
+            success: true,
+            message: "No changed files to review",
+          });
+        }
+
+        const review = await reviewPullRequest(files);
+
+        savedReview = await AIReview.create({
+          repository: `${owner}/${repo}`,
+          pullRequestNumber: pullNumber,
+          summary: review.summary,
+          issues: review.issues,
+          source: "webhook",
+        });
+
+        await WebhookEvent.findByIdAndUpdate(webhookEvent._id, {
+          reviewId: savedReview._id,
+        });
+      }
+
+      // Prepare GitHub comment using the saved review
+      const commentBody = [
+        "## AI Pull Request Review",
+        "",
+        savedReview.summary,
+        "",
+        `**Issues found:** ${savedReview.issues.length}`,
+        "",
+        ...savedReview.issues.map(
+          (issue, index) =>
+            `### ${index + 1}. ${issue.title}\n` +
+            `- **Severity:** ${issue.severity}\n` +
+            `- **File:** ${issue.file}\n` +
+            `- **Description:** ${issue.description}\n` +
+            `- **Suggestion:** ${issue.suggestion}`
+        ),
+        "",
+        "_Automated review generated by AI PR Review Agent._",
+      ].join("\n");
+
+      // Post the comment
+      try {
+        await createPullRequestComment(
+          owner,
+          repo,
+          pullNumber,
+          commentBody
+        );
+
+        await WebhookEvent.findByIdAndUpdate(webhookEvent._id, {
+          commentStatus: "posted",
+          status: "completed",
+        });
+      } catch (commentError) {
+        await WebhookEvent.findByIdAndUpdate(webhookEvent._id, {
+          commentStatus: "failed",
+        });
+
+        throw commentError;
+      }
+
+      console.log("Automatic AI review completed:", savedReview._id);
+
+      return res.status(200).json({
+        success: true,
+        message: "Automatic AI review completed",
+        reviewId: savedReview._id,
+      });
+    } catch (error) {
+      console.error("Webhook AI review failed:", error.message);
+
+      if (webhookEvent) {
+        await WebhookEvent.findByIdAndUpdate(webhookEvent._id, {
+          status: "failed",
+        });
+      }
+
+      return res.status(500).json({
+        success: false,
+        message: "Automatic AI review failed",
+      });
+    }
+  }
+);
+// Parse JSON for other API routes
 app.use(express.json());
+// General API rate limiter
+const generalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 50,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many requests. Please try again after 15 minutes.",
+  },
+});
+
+app.use("/api", generalLimiter);
+
+// Temporary rate-limit test endpoint
+app.get("/api/rate-limit-test", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Rate limiter is working",
+  });
+});
 
 // Home route
 app.get("/", (req, res) => {
@@ -89,10 +368,24 @@ app.get("/api/github/pull-request/:number/files", async (req, res) => {
   }
 });
 
+// Manual AI review rate limiter
+const reviewLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Review limit reached. Try again after 15 minutes.",
+  },
+});
+
 // AI Pull Request Review route
 
 
-app.post("/api/github/pull-request/review", async (req, res) => {
+app.post("/api/github/pull-request/review",
+   reviewLimiter,
+   async (req, res) => {
   try {
     const { owner, repo, pullNumber } = req.body;
 
@@ -138,13 +431,13 @@ app.post("/api/github/pull-request/review", async (req, res) => {
     const review = await reviewPullRequest(files);
 
     // Save review in MongoDB
-    const savedReview = await AIReview.create({
-      repository: `${owner}/${repo}`,
-      pullRequestNumber: number,
-      summary: review.summary,
-      issues: review.issues,
-    });
-
+   const savedReview = await AIReview.create({
+  repository: `${owner}/${repo}`,
+  pullRequestNumber: number,
+  summary: review.summary,
+  issues: review.issues,
+  source: "manual",
+});
     // Return results
     res.status(200).json({
       success: true,
@@ -239,32 +532,45 @@ const startServer = async () => {
 // Get all saved AI reviews
 
 // Get saved AI reviews with pagination
+// Get saved AI reviews with pagination and source filtering
 app.get("/api/reviews", async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = 10;
     const skip = (page - 1) * limit;
 
-    const totalReviews = await AIReview.countDocuments();
+    const source = req.query.source || "all";
 
-    const reviews = await AIReview.find()
+    if (!["all", "manual", "webhook"].includes(source)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid review source",
+      });
+    }
+
+    const filter =
+      source === "all" ? {} : { source };
+
+    const totalReviews = await AIReview.countDocuments(filter);
+
+    const reviews = await AIReview.find(filter)
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit);
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       count: reviews.length,
       totalReviews,
       currentPage: page,
       totalPages: Math.ceil(totalReviews / limit),
+      source,
       reviews,
     });
-
   } catch (error) {
     console.error("Fetch Reviews Error:", error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Failed to fetch review history",
     });
@@ -347,8 +653,22 @@ app.get("/api/reviews/:id", async (req, res) => {
 });
 
  // Delete a saved AI review
+// Delete a saved AI review
 app.delete("/api/reviews/:id", async (req, res) => {
+  if (process.env.NODE_ENV === "production") {
+    return res.status(403).json({
+      success: false,
+      message: "Review deletion is disabled in the public application",
+    });
+  }
+
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+  return res.status(400).json({
+    success: false,
+    message: "Invalid review ID",
+  });
+}
     const review = await AIReview.findByIdAndDelete(req.params.id);
 
     if (!review) {
@@ -358,15 +678,14 @@ app.delete("/api/reviews/:id", async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Review deleted successfully",
     });
-
   } catch (error) {
     console.error("Delete Review Error:", error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Failed to delete review",
     });

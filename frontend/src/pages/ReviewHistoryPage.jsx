@@ -6,6 +6,7 @@ import './ReviewHistoryPage.css';
 function ReviewHistoryPage() {
   const [reviews, setReviews] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedSource, setSelectedSource] = useState('all');
   const [totalPages, setTotalPages] = useState(1);
   const [totalReviews, setTotalReviews] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -21,7 +22,7 @@ const [selectedReviewId, setSelectedReviewId] = useState(null);
         setLoading(true);
         setError('');
 
-        const data = await getReviews(currentPage);
+        const data = await getReviews(currentPage , selectedSource);
 
         setReviews(data.reviews || []);
        // setTotalPages(data.totalPages || 1);
@@ -40,7 +41,7 @@ if (currentPage > pages) {
     }
 
     fetchReviews();
-  }, [currentPage , refreshKey]);
+  }, [currentPage , refreshKey , selectedSource]);
 
   function handleDelete(id) {
   setSelectedReviewId(id);
@@ -86,8 +87,39 @@ async function confirmDelete() {
           <strong>{totalReviews}</strong>
         </div>
       </div>
+      <div className="history-source-filters">
+  <button
+    className={selectedSource === 'all' ? 'active' : ''}
+    onClick={() => {
+      setCurrentPage(1);
+      setSelectedSource('all');
+    }}
+  >
+    All Reviews
+  </button>
 
-      {loading && <p>Loading review history...</p>}
+  <button
+    className={selectedSource === 'manual' ? 'active' : ''}
+    onClick={() => {
+      setCurrentPage(1);
+      setSelectedSource('manual');
+    }}
+  >
+    Manual Reviews
+  </button>
+
+  <button
+    className={selectedSource === 'webhook' ? 'active' : ''}
+    onClick={() => {
+      setCurrentPage(1);
+      setSelectedSource('webhook');
+    }}
+  >
+    Automatic Reviews
+  </button>
+</div>
+
+      {loading && <div className="history-loader"></div>}
       {error && <p className="history-error">{error}</p>}
 
       {!loading && !error && reviews.length === 0 && (
@@ -104,6 +136,7 @@ async function confirmDelete() {
                   <th>Pull Request</th>
                   <th>Date</th>
                   <th>Issues Found</th>
+                  <th>Source</th>
                   <th>Status</th>
                   <th>Action</th>
                 </tr>
@@ -130,6 +163,11 @@ async function confirmDelete() {
                     </td>
 
                     <td>{review.issues?.length || 0}</td>
+                    <td>
+  <span className={`history-source ${review.source}`}>
+    {review.source === 'webhook' ? 'Automatic' : 'Manual'}
+  </span>
+</td>
 
                     <td>
                       <span className="history-status completed">

@@ -288,3 +288,64 @@
 .delete-confirm-btn:hover {
   background: #B91C1C;
 }
+/* Review source filters */
+.history-source-filters {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+
+.history-source-filters button {
+  padding: 9px 16px;
+  border: 1px solid #374151;
+  border-radius: 8px;
+  background: transparent;
+  color: #d1d5db;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.history-source-filters button:hover {
+  background: #1f2937;
+}
+
+.history-source-filters button.active {
+  background: #166534;
+  border-color: #166534;
+  color: #ffffff;
+}
+
+/* Review source badges */
+.history-source {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.history-source.manual {
+  background: #1e3a8a;
+  color: #bfdbfe;
+}
+
+.history-source.webhook {
+  background: #14532d;
+  color: #bbf7d0;
+}
+.history-loader {
+  width: 36px;
+  height: 36px;
+  border: 4px solid #374151;
+  border-top: 4px solid #22c55e;
+  border-radius: 50%;
+  animation: history-spin 0.8s linear infinite;
+  margin: 30px auto;
+}
+
+@keyframes history-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

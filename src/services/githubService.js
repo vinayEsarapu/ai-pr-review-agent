@@ -55,9 +55,25 @@ async function getOpenPullRequests(owner, repo) {
     throw error;
   }
 }
+// Post an AI review comment on a Pull Request
+async function createPullRequestComment(owner, repo, pullNumber, body) {
+  try {
+    const response = await octokit.rest.issues.createComment({
+      owner,
+      repo,
+      issue_number: pullNumber,
+      body,
+    });
 
+    return response.data;
+  } catch (error) {
+    console.error("Error posting Pull Request comment:", error.message);
+    throw error;
+  }
+}
 module.exports = {
   getPullRequest,
   getPullRequestFiles,
   getOpenPullRequests,
+  createPullRequestComment,
 };

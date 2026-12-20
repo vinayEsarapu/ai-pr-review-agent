@@ -256,3 +256,27 @@
     flex-direction: column;
   }
 }
+.review-header-badges {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.review-source-badge {
+  display: inline-block;
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.review-source-badge.manual {
+  background: #1e3a8a;
+  color: #bfdbfe;
+}
+
+.review-source-badge.webhook {
+  background: #14532d;
+  color: #bbf7d0;
+}
