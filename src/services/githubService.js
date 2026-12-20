@@ -4,7 +4,20 @@ const { Octokit } = require("@octokit/rest");
 const octokit = new Octokit({
   auth: process.env.GITHUB_TOKEN,
 });
+// Fetch repository details
+async function getRepository(owner, repo) {
+  try {
+    const response = await octokit.rest.repos.get({
+      owner,
+      repo,
+    });
 
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching repository:", error.message);
+    throw error;
+  }
+}
 // Fetch Pull Request details
 async function getPullRequest(owner, repo, pullNumber) {
   try {
@@ -72,6 +85,7 @@ async function createPullRequestComment(owner, repo, pullNumber, body) {
   }
 }
 module.exports = {
+  getRepository,
   getPullRequest,
   getPullRequestFiles,
   getOpenPullRequests,

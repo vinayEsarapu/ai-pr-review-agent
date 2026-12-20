@@ -155,6 +155,11 @@ ${codeChanges}
 }
 
 async function reviewPullRequest(files) {
+    if (files.length > 20) {
+    throw new Error(
+      "This Pull Request contains too many changed files. Maximum allowed is 20."
+    );
+  }
   const codeChanges = files
     .filter((file) => file.patch)
     .map((file) => {
@@ -167,6 +172,14 @@ ${file.patch}
 `;
     })
     .join("\n");
+
+      const totalPatchSize = Buffer.byteLength(codeChanges, "utf8");
+
+  if (totalPatchSize > 100 * 1024) {
+    throw new Error(
+      "This Pull Request contains too much code to review. Maximum allowed size is 100 KB."
+    );
+  }
 
   if (!codeChanges) {
     throw new Error("No reviewable code changes found in this pull request");

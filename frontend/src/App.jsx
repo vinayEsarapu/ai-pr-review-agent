@@ -7,7 +7,7 @@ import Dashboard from './pages/Dashboard';
 //import ReviewResults from './pages/ReviewResults';
 import ReviewDetails from './pages/ReviewDetails';
 import NewReview from './pages/NewReview';
-import PullRequests from './pages/PullRequests';
+//import PullRequests from './pages/PullRequests';
 import Settings from './pages/Settings';
 function Layout() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
@@ -69,7 +69,6 @@ function App() {
         <Route element={<Layout />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/new-review" element={<NewReview />} />
-          <Route path="/pull-requests" element={<PullRequests />} />
           <Route path="/review-history" element={<ReviewHistoryPage />} />
           <Route path="/review-details/:id" element={<ReviewDetails />} />
           <Route path="/settings" element={<Settings />} />

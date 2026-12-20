@@ -1,7 +1,6 @@
 
 import './Settings.css';
 import { useNavigate } from 'react-router-dom';
-import './Settings.css';
 function Settings() {
   const navigate = useNavigate();
 

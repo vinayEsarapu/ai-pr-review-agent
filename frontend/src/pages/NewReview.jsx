@@ -73,7 +73,7 @@ const [pullNumber, setPullNumber] = useState(searchParams.get('pullNumber') || '
           <input
             id="owner"
             type="text"
-            placeholder="e.g. vinayEsarapu"
+            placeholder="e.g. facebook"
             value={owner}
             onChange={(event) => setOwner(event.target.value)}
             disabled={loading}
@@ -85,7 +85,7 @@ const [pullNumber, setPullNumber] = useState(searchParams.get('pullNumber') || '
           <input
             id="repo"
             type="text"
-            placeholder="e.g. ai-pr-review-agent"
+            placeholder="e.g. react"
             value={repo}
             onChange={(event) => setRepo(event.target.value)}
             disabled={loading}
@@ -98,7 +98,7 @@ const [pullNumber, setPullNumber] = useState(searchParams.get('pullNumber') || '
             id="pullNumber"
             type="number"
             min="1"
-            placeholder="e.g. 1"
+            placeholder="e.g. 10"
             value={pullNumber}
             onChange={(event) => setPullNumber(event.target.value)}
             disabled={loading}

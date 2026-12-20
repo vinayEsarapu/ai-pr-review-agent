@@ -33,12 +33,6 @@ function Sidebar({ isCollapsed, toggleSidebar }) {
             <span>◫</span>
             {!isCollapsed && 'Overview'}
           </NavLink>
-
-          <NavLink to="/pull-requests" className="nav-item" title="Pull Requests">
-            <span>⑂</span>
-            {!isCollapsed && 'Pull Requests'}
-          </NavLink>
-
           <NavLink to="/review-history" className="nav-item" title="Review History">
             <span>◷</span>
             {!isCollapsed && 'Review History'}

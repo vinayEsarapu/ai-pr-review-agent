@@ -2,7 +2,7 @@ const AIReview = require("./models/AIReview");
 const ReviewAttempt = require("./models/ReviewAttempt");
 const WebhookEvent = require("./models/WebhookEvent");
 const express = require("express");
-const {rateLimit} = require("express-rate-limit");
+const { rateLimit, ipKeyGenerator } = require("express-rate-limit");
 const crypto = require("crypto");
 require("dotenv").config();
 
@@ -11,11 +11,13 @@ const connectDB = require("./config/db");
 const { reviewPullRequest } = require("./services/aiService");
 
 const {
+  getRepository,
   getPullRequest,
   getPullRequestFiles,
   getOpenPullRequests,
   createPullRequestComment,
 } = require("./services/githubService");
+
 
 const app = express();
 app.set("trust proxy", 1);
@@ -49,9 +51,23 @@ function verifyGitHubWebhook(req) {
 
 // Middleware
 // Middleware
-app.use(require("cors")({
-  origin: "http://localhost:5173",
-}));
+// Middleware
+const allowedOrigins = [
+  "http://localhost:5173",
+  process.env.FRONTEND_URL,
+].filter(Boolean);
+
+app.use(
+  require("cors")({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
+  })
+);
 
 // GitHub Webhook Endpoint
 // GitHub Webhook Endpoint
@@ -101,6 +117,19 @@ app.post(
     const owner = payload.repository?.owner?.login;
     const repo = payload.repository?.name;
     const pullNumber = payload.pull_request?.number;
+    // Allow automatic reviews only for PRs created by the configured account
+const pullRequestAuthor = payload.pull_request?.user?.login;
+
+if (
+  !pullRequestAuthor ||
+  pullRequestAuthor.toLowerCase() !==
+  process.env.GITHUB_OWNER?.toLowerCase()
+) {
+  return res.status(200).json({
+    success: true,
+    message: "Pull request author is not allowed. Event ignored.",
+  });
+}
     if (
   owner !== process.env.GITHUB_OWNER ||
   repo !== process.env.GITHUB_REPO
@@ -181,6 +210,33 @@ app.post(
 
       // Generate a new review only when one does not exist
       if (!savedReview) {
+        // Daily limit: maximum 10 successful automatic reviews (UTC)
+const now = new Date();
+
+const startOfDay = new Date(now);
+startOfDay.setUTCHours(0, 0, 0, 0);
+
+const startOfNextDay = new Date(startOfDay);
+startOfNextDay.setUTCDate(startOfNextDay.getUTCDate() + 1);
+
+const dailyReviewCount = await AIReview.countDocuments({
+  source: "webhook",
+  createdAt: {
+    $gte: startOfDay,
+    $lt: startOfNextDay,
+  },
+});
+
+if (dailyReviewCount >= 10) {
+  await WebhookEvent.findByIdAndUpdate(webhookEvent._id, {
+    status: "completed",
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: "Daily automatic AI review limit reached. Try again tomorrow.",
+  });
+}
         await getPullRequest(owner, repo, pullNumber);
 
         const files = await getPullRequestFiles(
@@ -282,26 +338,9 @@ app.post(
 // Parse JSON for other API routes
 app.use(express.json());
 // General API rate limiter
-const generalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 50,
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Too many requests. Please try again after 15 minutes.",
-  },
-});
-
-app.use("/api", generalLimiter);
 
 // Temporary rate-limit test endpoint
-app.get("/api/rate-limit-test", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "Rate limiter is working",
-  });
-});
+
 
 // Home route
 app.get("/", (req, res) => {
@@ -374,9 +413,29 @@ const reviewLimiter = rateLimit({
   limit: 5,
   standardHeaders: "draft-8",
   legacyHeaders: false,
+
+  keyGenerator: (req) => {
+    const owner =
+      typeof req.body?.owner === "string"
+        ? req.body.owner.trim().toLowerCase()
+        : "";
+
+    const repo =
+      typeof req.body?.repo === "string"
+        ? req.body.repo.trim().toLowerCase()
+        : "";
+
+    if (owner && repo) {
+      return `repo:${owner}/${repo}`;
+    }
+
+    return `ip:${ipKeyGenerator(req.ip)}`;
+  },
+
   message: {
     success: false,
-    message: "Review limit reached. Try again after 15 minutes.",
+    message:
+      "This repository has reached its AI review limit. Try again after 15 minutes.",
   },
 });
 
@@ -396,6 +455,19 @@ app.post("/api/github/pull-request/review",
         message: "Owner, repository name and PR number are required",
       });
     }
+    if (
+  typeof owner !== "string" ||
+  typeof repo !== "string" ||
+  owner.length > 39 ||
+  repo.length > 100 ||
+  !/^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$/.test(owner) ||
+  !/^[a-zA-Z0-9._-]+$/.test(repo)
+) {
+  return res.status(400).json({
+    success: false,
+    message: "Invalid GitHub owner or repository name.",
+  });
+}
 
     const number = Number(pullNumber);
 
@@ -406,12 +478,22 @@ app.post("/api/github/pull-request/review",
       });
     }
 
-    // Fetch Pull Request details
-    const pullRequest = await getPullRequest(
-      owner,
-      repo,
-      number
-    );
+   // Validate repository visibility
+const repository = await getRepository(owner, repo);
+
+if (repository.private) {
+  return res.status(403).json({
+    success: false,
+    message: "Private repositories are not supported. Please use a public repository.",
+  });
+}
+
+// Fetch Pull Request details
+const pullRequest = await getPullRequest(
+  owner,
+  repo,
+  number
+);
 
     // Fetch changed files
     const files = await getPullRequestFiles(
