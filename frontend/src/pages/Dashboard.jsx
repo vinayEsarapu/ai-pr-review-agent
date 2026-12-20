@@ -11,12 +11,18 @@ import './Dashboard.css';
 function Dashboard() {
   const [latestReview, setLatestReview] = useState(null);
 
-  const [stats, setStats] = useState({
-    totalReviews: 0,
-    successfulReviews: 0,
-    totalIssues: 0,
-    failedReviews: 0,
-  });
+ const [stats, setStats] = useState(() => {
+  const savedStats = sessionStorage.getItem('dashboardStats');
+
+  return savedStats
+    ? JSON.parse(savedStats)
+    : {
+        totalReviews: 0,
+        successfulReviews: 0,
+        totalIssues: 0,
+        failedReviews: 0,
+      };
+});
 
   useEffect(() => {
     async function fetchDashboardData() {
@@ -28,12 +34,18 @@ function Dashboard() {
 
         setLatestReview(reviewsData.reviews?.[0] || null);
 
-       setStats({
+      const updatedStats = {
   totalReviews: statsData.totalReviews,
   successfulReviews: statsData.successfulReviews,
   totalIssues: statsData.totalIssues,
   failedReviews: statsData.failedReviews,
-});
+};
+
+setStats(updatedStats);
+sessionStorage.setItem(
+  'dashboardStats',
+  JSON.stringify(updatedStats)
+);
       } catch (error) {
         console.error('Failed to fetch Dashboard data:', error);
       }

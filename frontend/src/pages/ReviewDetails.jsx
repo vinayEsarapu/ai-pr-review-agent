@@ -1,31 +1,46 @@
 
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { getReviewById } from '../services/api';
 import './ReviewDetails.css';
 
 function ReviewDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-
+const location = useLocation();
   const [review, setReview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    async function fetchReview() {
-      try {
-        const data = await getReviewById(id);
+ useEffect(() => {
+  let isMounted = true;
+
+  async function fetchReview() {
+    try {
+      setError('');
+
+      const data = await getReviewById(id);
+
+      if (isMounted) {
         setReview(data.review);
-      } catch (err) {
+      }
+    } catch (err) {
+      if (isMounted) {
         setError(err.message);
-      } finally {
+      }
+    } finally {
+      if (isMounted) {
         setLoading(false);
       }
     }
+  }
 
-    fetchReview();
-  }, [id]);
+  fetchReview();
+
+  return () => {
+    isMounted = false;
+  };
+}, [id]);
 
   if (loading) {
     return <div className="review-details-message">Loading review details...</div>;
@@ -46,13 +61,13 @@ function ReviewDetails() {
 
       <div className="review-details-header">
         <div>
-          <button
-          type="button"
-            className="review-back-btn"
-            onClick={() => navigate('/review-history')}
-          >
-            ← Back to Review History
-          </button>
+         <button
+  type="button"
+  className="review-back-btn"
+  onClick={() => navigate(location.state?.from || '/')}
+>
+  ← Back
+</button>
 
           <h1>AI Review Details</h1>
           <p>Detailed analysis of your GitHub pull request</p>

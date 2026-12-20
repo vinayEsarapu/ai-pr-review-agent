@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Outlet ,  useLocation } from 'react-router-dom';
 import ReviewHistoryPage from './pages/ReviewHistoryPage';
 import Sidebar from './components/Sidebar';
 import Dashboard from './pages/Dashboard';
@@ -9,58 +9,76 @@ import ReviewDetails from './pages/ReviewDetails';
 import NewReview from './pages/NewReview';
 //import PullRequests from './pages/PullRequests';
 import Settings from './pages/Settings';
-function Layout() {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
-  window.innerWidth <= 768
-);
 
-useEffect(() => {
-  function handleResize() {
-    setIsSidebarCollapsed(window.innerWidth <= 768);
+
+ 
+function Layout() {
+  const location = useLocation();
+
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
+    window.innerWidth <= 768
+  );
+
+  useEffect(() => {
+    function handleResize() {
+      setIsSidebarCollapsed(window.innerWidth <= 768);
+    }
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  function toggleSidebar() {
+    setIsSidebarCollapsed((prev) => !prev);
   }
 
-  window.addEventListener('resize', handleResize);
-
-  return () => {
-    window.removeEventListener('resize', handleResize);
-  };
-}, []);
-
-function toggleSidebar() {
-  setIsSidebarCollapsed((prev) => !prev);
-}
+  const isDashboard = location.pathname === '/';
 
   return (
     <div className={`dashboard-layout ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       {isSidebarCollapsed && (
-  <button
-    className="mobile-menu-toggle"
-    onClick={toggleSidebar}
-    aria-label="Open navigation menu"
-  >
-    ☰
-  </button>
-)}
+        <button
+          className="mobile-menu-toggle"
+          onClick={toggleSidebar}
+          aria-label="Open navigation menu"
+        >
+          ☰
+        </button>
+      )}
 
-{!isSidebarCollapsed && (
-  <button
-    className="sidebar-backdrop"
-    onClick={toggleSidebar}
-    aria-label="Close navigation menu"
-  />
-)}
+      {!isSidebarCollapsed && (
+        <button
+          className="sidebar-backdrop"
+          onClick={toggleSidebar}
+          aria-label="Close navigation menu"
+        />
+      )}
 
-<Sidebar
-  isCollapsed={isSidebarCollapsed}
-  toggleSidebar={toggleSidebar}
-/>
+      <Sidebar
+        isCollapsed={isSidebarCollapsed}
+        toggleSidebar={toggleSidebar}
+      />
 
       <main className="dashboard-main">
-        <Outlet />
-      </main>
+  <div style={{ display: isDashboard ? 'block' : 'none' }}>
+    <Dashboard />
+  </div>
+
+  <div
+    style={{
+      display: location.pathname === '/review-history' ? 'block' : 'none',
+    }}
+  >
+    <ReviewHistoryPage />
+  </div>
+
+  {location.pathname !== '/' &&
+    location.pathname !== '/review-history' && <Outlet />}
+</main>
     </div>
   );
 }
+
 
 function App() {
   return (

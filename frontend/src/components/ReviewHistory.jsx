@@ -7,18 +7,33 @@ import './ReviewHistory.css';
 function ReviewHistory() {
   const navigate = useNavigate();
 
-  const [reviews, setReviews] = useState([]);
-  const [loading, setLoading] = useState(true);
+  
+  const [loading, setLoading] = useState(() => {
+  return !sessionStorage.getItem('recentReviews');
+});
   const [error, setError] = useState('');
+  const [reviews, setReviews] = useState(() => {
+  const savedReviews = sessionStorage.getItem('recentReviews');
+  return savedReviews ? JSON.parse(savedReviews) : [];
+});
 
   useEffect(() => {
     async function fetchReviews() {
       try {
-        const data = await getReviews();
-        setReviews(data.reviews || []);
-      } catch (err) {
-        setError(err.message);
-      } finally {
+       const data = await getReviews();
+const updatedReviews = data.reviews || [];
+
+setReviews(updatedReviews);
+
+sessionStorage.setItem(
+  'recentReviews',
+  JSON.stringify(updatedReviews)
+);
+} catch (err) {
+  if (reviews.length === 0) {
+    setError(err.message);
+  }
+}finally {
         setLoading(false);
       }
     }

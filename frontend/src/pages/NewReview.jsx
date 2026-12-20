@@ -46,11 +46,7 @@ const [pullNumber, setPullNumber] = useState(searchParams.get('pullNumber') || '
     }
   }
   function handleBack() {
-  if (searchParams.has('pullNumber')) {
-    navigate('/pull-requests');
-  } else {
-    navigate('/');
-  }
+  navigate('/');
 }
 
   return (
