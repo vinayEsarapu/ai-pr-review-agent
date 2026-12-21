@@ -87,15 +87,15 @@ Create a .env file in the project root using .env.example as a reference.
 
 Configure the required values:
 
-env
-PORT=5000
-GITHUB_TOKEN = value
-GITHUB_OWNER = value
-GITHUB_REPO = value
-GEMINI_API_KEY = value
-MONGODB_URI = value
-GITHUB_WEBHOOK_SECRET = value
-FRONTEND_URL = value
+env :
+- PORT=5000
+- GITHUB_TOKEN = value
+- GITHUB_OWNER = value
+- GITHUB_REPO = value
+- GEMINI_API_KEY = value
+- MONGODB_URI = value
+- GITHUB_WEBHOOK_SECRET = value
+- FRONTEND_URL = value
 
 
 Never commit your actual .env file or expose API credentials.
