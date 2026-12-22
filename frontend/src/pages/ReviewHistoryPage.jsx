@@ -19,7 +19,7 @@ const [selectedReviewId, setSelectedReviewId] = useState(null);
   useEffect(() => {
     async function fetchReviews() {
       try {
-       // setLoading(true);
+       setLoading(true);
         setError('');
 
         const data = await getReviews(currentPage , selectedSource);

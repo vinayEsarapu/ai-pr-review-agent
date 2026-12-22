@@ -63,7 +63,7 @@ const [pullNumber, setPullNumber] = useState(searchParams.get('pullNumber') || '
         <p>Analyze your GitHub Pull Request using AI.</p>
       </div>
 
-      <form className="new-review-form" onSubmit={handleSubmit}>
+      <form className="new-review-form"  autoComplete="off" onSubmit={handleSubmit}>
         <div className="form-group">
           <label htmlFor="owner">GitHub Owner</label>
           <input

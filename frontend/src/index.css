@@ -9,14 +9,19 @@ html {
   scroll-behavior: smooth;
 }
 
+html,
+body,
+#root {
+  min-height: 100%;
+  background: #111713;
+}
+
 body {
   font-family: Arial, Helvetica, sans-serif;
-  background: #111713;
   color: #F1F5F2;
   min-width: 320px;
   -webkit-font-smoothing: antialiased;
 }
-
 button {
   font-family: inherit;
 }

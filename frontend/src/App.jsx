@@ -1,20 +1,15 @@
 
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, Outlet ,  useLocation } from 'react-router-dom';
-import ReviewHistoryPage from './pages/ReviewHistoryPage';
+import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
+
 import Sidebar from './components/Sidebar';
 import Dashboard from './pages/Dashboard';
-//import ReviewResults from './pages/ReviewResults';
+import ReviewHistoryPage from './pages/ReviewHistoryPage';
 import ReviewDetails from './pages/ReviewDetails';
 import NewReview from './pages/NewReview';
-//import PullRequests from './pages/PullRequests';
 import Settings from './pages/Settings';
 
-
- 
 function Layout() {
-  const location = useLocation();
-
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
     window.innerWidth <= 768
   );
@@ -25,14 +20,13 @@ function Layout() {
     }
 
     window.addEventListener('resize', handleResize);
+
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
   function toggleSidebar() {
     setIsSidebarCollapsed((prev) => !prev);
   }
-
-  const isDashboard = location.pathname === '/';
 
   return (
     <div className={`dashboard-layout ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
@@ -60,25 +54,11 @@ function Layout() {
       />
 
       <main className="dashboard-main">
-  <div style={{ display: isDashboard ? 'block' : 'none' }}>
-    <Dashboard />
-  </div>
-
-  <div
-    style={{
-      display: location.pathname === '/review-history' ? 'block' : 'none',
-    }}
-  >
-    <ReviewHistoryPage />
-  </div>
-
-  {location.pathname !== '/' &&
-    location.pathname !== '/review-history' && <Outlet />}
-</main>
+        <Outlet />
+      </main>
     </div>
   );
 }
-
 
 function App() {
   return (

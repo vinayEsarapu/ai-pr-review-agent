@@ -1,10 +1,19 @@
+console.log('Main.jsx started');
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+console.log('React imports loaded');
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+
+const root = createRoot(document.getElementById('root'));
+
+requestAnimationFrame(() => {
+  requestAnimationFrame(() => {
+    root.render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+  });
+});

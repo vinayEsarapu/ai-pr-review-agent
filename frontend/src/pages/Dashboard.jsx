@@ -8,50 +8,87 @@ import { getReviews, getDashboardStats } from '../services/api';
 
 import './Dashboard.css';
 
+const defaultStats = {
+  totalReviews: 0,
+  successfulReviews: 0,
+  totalIssues: 0,
+  failedReviews: 0,
+};
+
+function getCachedData(key, fallback) {
+  try {
+    const saved = sessionStorage.getItem(key);
+    return saved ? JSON.parse(saved) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function Dashboard() {
-  const [latestReview, setLatestReview] = useState(null);
+  const [latestReview, setLatestReview] = useState(() =>
+    getCachedData('dashboardLatestReview', null)
+  );
 
- const [stats, setStats] = useState(() => {
-  const savedStats = sessionStorage.getItem('dashboardStats');
+  const [recentReviews, setRecentReviews] = useState(() =>
+  getCachedData('recentReviews', [])
+);
 
-  return savedStats
-    ? JSON.parse(savedStats)
-    : {
-        totalReviews: 0,
-        successfulReviews: 0,
-        totalIssues: 0,
-        failedReviews: 0,
-      };
-});
+  const [stats, setStats] = useState(() =>
+    getCachedData('dashboardStats', defaultStats)
+  );
 
   useEffect(() => {
+    let isMounted = true;
+
     async function fetchDashboardData() {
+      console.log('Dashboard component rendered');
       try {
         const [reviewsData, statsData] = await Promise.all([
           getReviews(),
           getDashboardStats(),
         ]);
 
-        setLatestReview(reviewsData.reviews?.[0] || null);
+        if (!isMounted) return;
 
-      const updatedStats = {
-  totalReviews: statsData.totalReviews,
-  successfulReviews: statsData.successfulReviews,
-  totalIssues: statsData.totalIssues,
-  failedReviews: statsData.failedReviews,
-};
+        const latest = reviewsData.reviews?.[0] || null;
+        const updatedReviews = reviewsData.reviews || [];
 
-setStats(updatedStats);
+setRecentReviews(updatedReviews);
+
 sessionStorage.setItem(
-  'dashboardStats',
-  JSON.stringify(updatedStats)
+  'recentReviews',
+  JSON.stringify(updatedReviews)
 );
+
+        const updatedStats = {
+          totalReviews: statsData.totalReviews,
+          successfulReviews: statsData.successfulReviews,
+          totalIssues: statsData.totalIssues,
+          failedReviews: statsData.failedReviews,
+        };
+
+        setLatestReview(latest);
+        setStats(updatedStats);
+
+        sessionStorage.setItem(
+          'dashboardLatestReview',
+          JSON.stringify(latest)
+        );
+
+        sessionStorage.setItem(
+          'dashboardStats',
+          JSON.stringify(updatedStats)
+        );
       } catch (error) {
         console.error('Failed to fetch Dashboard data:', error);
       }
     }
 
     fetchDashboardData();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   return (
@@ -90,7 +127,7 @@ sessionStorage.setItem(
 
       <div className="dashboard-content">
         <PullRequestCard latestReview={latestReview} />
-        <ReviewHistory />
+        <ReviewHistory reviews={recentReviews} />
       </div>
     </>
   );
