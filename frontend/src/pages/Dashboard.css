@@ -1,6 +1,9 @@
 
 /* Main layout */
 
+
+/* Main layout */
+
 .dashboard-layout {
   display: flex;
   width: 100%;
@@ -12,6 +15,7 @@
 .dashboard-main {
   flex: 1;
   min-width: 0;
+  width: 0;
   height: 100vh;
   overflow-y: auto;
   padding: 35px;

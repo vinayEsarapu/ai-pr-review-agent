@@ -10,27 +10,46 @@ import NewReview from './pages/NewReview';
 import Settings from './pages/Settings';
 
 function Layout() {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
-    window.innerWidth <= 768
+  const [isMobile, setIsMobile] = useState(
+    window.matchMedia('(max-width: 768px)').matches
   );
 
+  // Desktop: collapsed by default
+  const [isDesktopCollapsed, setIsDesktopCollapsed] = useState(true);
+
+  // Mobile: closed by default
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
   useEffect(() => {
-    function handleResize() {
-      setIsSidebarCollapsed(window.innerWidth <= 768);
+    const mediaQuery = window.matchMedia('(max-width: 768px)');
+
+    function handleResize(event) {
+      setIsMobile(event.matches);
+      setIsMobileSidebarOpen(false);
     }
 
-    window.addEventListener('resize', handleResize);
+    mediaQuery.addEventListener('change', handleResize);
 
-    return () => window.removeEventListener('resize', handleResize);
+    return () => {
+      mediaQuery.removeEventListener('change', handleResize);
+    };
   }, []);
 
+  const isSidebarCollapsed = isMobile
+    ? !isMobileSidebarOpen
+    : isDesktopCollapsed;
+
   function toggleSidebar() {
-    setIsSidebarCollapsed((prev) => !prev);
+    if (isMobile) {
+      setIsMobileSidebarOpen((prev) => !prev);
+    } else {
+      setIsDesktopCollapsed((prev) => !prev);
+    }
   }
 
   return (
-    <div className={`dashboard-layout ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-      {isSidebarCollapsed && (
+    <div className="dashboard-layout">
+      {isMobile && !isMobileSidebarOpen && (
         <button
           className="mobile-menu-toggle"
           onClick={toggleSidebar}
@@ -40,7 +59,7 @@ function Layout() {
         </button>
       )}
 
-      {!isSidebarCollapsed && (
+      {isMobile && isMobileSidebarOpen && (
         <button
           className="sidebar-backdrop"
           onClick={toggleSidebar}
@@ -50,6 +69,7 @@ function Layout() {
 
       <Sidebar
         isCollapsed={isSidebarCollapsed}
+        isMobile={isMobile}
         toggleSidebar={toggleSidebar}
       />
 

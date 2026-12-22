@@ -2,16 +2,29 @@
 import { NavLink } from 'react-router-dom';
 import './Sidebar.css';
 
-function Sidebar({ isCollapsed, toggleSidebar }) {
+function Sidebar({ isCollapsed, isMobile, toggleSidebar }) {
   return (
     <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
 
       <button
         className="sidebar-toggle"
         onClick={toggleSidebar}
-        title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        title={
+          isCollapsed
+            ? 'Expand sidebar'
+            : isMobile
+              ? 'Close sidebar'
+              : 'Collapse sidebar'
+        }
+        aria-label={
+          isCollapsed
+            ? 'Expand sidebar'
+            : isMobile
+              ? 'Close sidebar'
+              : 'Collapse sidebar'
+        }
       >
-        {isCollapsed ? '☰' : '✕'}
+        {isMobile && !isCollapsed ? '✕' : '☰'}
       </button>
 
       <div className="sidebar-brand">
@@ -33,6 +46,7 @@ function Sidebar({ isCollapsed, toggleSidebar }) {
             <span>◫</span>
             {!isCollapsed && 'Overview'}
           </NavLink>
+
           <NavLink to="/review-history" className="nav-item" title="Review History">
             <span>◷</span>
             {!isCollapsed && 'Review History'}
